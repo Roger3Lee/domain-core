@@ -85,6 +85,9 @@ public class ${serviceImplClassName} extends <#if (source.relatedTable?size>0)>B
 
 <#if (source.relatedTable?size>0)>
     public ${dtoClassName} find(${dtoClassName} response,${dtoClassName}.LoadFlag loadFlag){
+        if(ObjectUtil.isNull(response)){
+            return response;
+        }
         final ${dtoClassName} resp = response;
         if (ObjectUtil.isNotNull(loadFlag)) {
             <#list source.relatedTable as relateTable>
@@ -145,7 +148,11 @@ public class ${serviceImplClassName} extends <#if (source.relatedTable?size>0)>B
     @Override
     public ${dtoClassName} findByKey(Serializable key, SFunction<${dtoClassName}, Serializable> keyLambda){
     <#if (source.relatedTable?size>0)>
-        return find(${repositoryName}.query(key, keyLambda), null);
+        ${dtoClassName} domain = ${repositoryName}.query(key, keyLambda);
+        if(ObjectUtil.isNull(domain)){
+            return domain;
+        }
+        return find(domain, null);
     <#else>
         return ${repositoryName}.query(key, keyLambda);
     </#if>

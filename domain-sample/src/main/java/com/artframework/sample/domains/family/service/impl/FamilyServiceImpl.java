@@ -58,6 +58,9 @@ public class FamilyServiceImpl extends BaseDomainServiceImpl implements FamilySe
     }
 
     public FamilyDomain find(FamilyDomain response,FamilyDomain.LoadFlag loadFlag){
+        if(ObjectUtil.isNull(response)){
+            return response;
+        }
         final FamilyDomain resp = response;
         if (ObjectUtil.isNotNull(loadFlag)) {
             if(BooleanUtil.isTrue(loadFlag.getLoadAll()) || BooleanUtil.isTrue(loadFlag.getLoadFamilyMemberDomain())){
@@ -97,7 +100,11 @@ public class FamilyServiceImpl extends BaseDomainServiceImpl implements FamilySe
      */
     @Override
     public FamilyDomain findByKey(Serializable key, SFunction<FamilyDomain, Serializable> keyLambda){
-        return find(familyRepository.query(key, keyLambda), null);
+        FamilyDomain domain = familyRepository.query(key, keyLambda);
+        if(ObjectUtil.isNull(domain)){
+            return domain;
+        }
+        return find(domain, null);
     }
 
     /**

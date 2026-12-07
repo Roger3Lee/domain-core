@@ -14,7 +14,7 @@ import java.util.concurrent.Callable;
 @Slf4j
 @Command(name = "domain-generator-v2",
         mixinStandardHelpOptions = true,
-        version = "3.0.0",
+        version = "3.0.8",
         description = "Generate DDD domain model code from domain XML + SQL DDL.")
 public class GeneratorCLI implements Callable<Integer> {
 

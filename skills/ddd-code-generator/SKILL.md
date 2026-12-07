@@ -7,10 +7,137 @@ description: Generate DDD domain model code (entities, mappers, domain DTOs, rep
 
 Generates a complete DDD domain model layer stack from a domain XML config + SQL DDL file, using the JAR tool.
 
+## Version Information
+
+> Keep this section in sync with `gradle/libs.versions.toml` and each module's `build.gradle` whenever the project version changes.
+
+| Item | Version / Value |
+|------|-----------------|
+| Skill / generator version | **3.0.8** |
+| Bundled JAR | `domain-generator-v2-3.0.8.jar` |
+| JAR build task | `./gradlew :domain-generator-v2:shadowJar` |
+| JAR main class | `io.github.roger3lee.domain.v2.cli.GeneratorCLI` |
+| JAR runtime requirement | **JDK 8+** (compiled with source/target `1.8`) |
+| Generated-code target framework | `io.github.roger3lee:domain-core:3.0.8` and `domain-dependencies:3.0.8` |
+| Generated-code runtime requirement | **JDK 21**, Spring Boot **3.5.8** |
+
+**Declared dependencies of the bundled JAR** (`domain-generator-v2/build.gradle`):
+
+| Dependency | Version |
+|------------|---------|
+| Spring Boot BOM (generator only) | 2.7.18 |
+| MyBatis Plus annotation | 3.5.14 |
+| Hutool All | 5.8.34 |
+| FreeMarker | 2.3.34 |
+| commons-lang3 | 3.17.0 |
+| Picocli | 4.7.6 |
+| JAXB API / Runtime (generator) | 2.3.1 / 2.3.9 |
+| SLF4J API / Logback | managed by the Spring Boot 2.7.18 BOM |
+
+**Versions used by generated projects** (`domain-dependencies` 3.0.8 BOM):
+
+| Dependency | Version |
+|------------|---------|
+| Spring Boot | 3.5.8 |
+| MyBatis Plus | 3.5.14 |
+| Hutool | 5.8.34 |
+| MapStruct | 1.6.3 |
+| Lombok | 1.18.38 |
+| commons-lang3 | 3.17.0 |
+| FreeMarker | 2.3.34 |
+| springdoc-openapi | 2.8.8 |
+| Druid (Spring Boot 3 starter) | 1.2.28 |
+| PostgreSQL JDBC | 42.7.7 |
+
+> The generator JAR is packaged with the `shadow` plugin and bundles its own dependencies; the versions above are informational and do not need to be added to the consuming project.
+
+## Generated Project Dependencies
+
+The generator only writes source code — the **target project** must declare the framework dependencies itself. All artifacts below are published on Maven Central under group `io.github.roger3lee`, version `3.0.8`.
+
+### Artifacts
+
+| Artifact | Required | Purpose |
+|----------|----------|---------|
+| `domain-core` | Yes | Base domain/DTO/repository/service classes, batch mapper, MyBatis Plus support |
+| `domain-dependencies` | Recommended | BOM managing `domain-core` and third-party versions (imports Spring Boot 3.5.8 BOM transitively) |
+| `domain-mysql-support` | One dialect module | MySQL-specific batch SQL injector |
+| `domain-postgresql-support` | One dialect module | PostgreSQL-specific batch SQL injector |
+
+Choose **exactly one** database support module matching the `--dialect` used for generation.
+
+> `domain-oracle-support` and `domain-polardb-support` exist in the source repository but are **not published to Maven Central** for 3.0.8 (the polardb module is still at `2.0.0`). Use the in-repo project dependency if you need them, or use MySQL/PostgreSQL support.
+
+### Gradle (recommended setup, mirrors `domain-sample`)
+
+```groovy
+dependencies {
+    // BOMs: manage framework + third-party versions
+    implementation platform('io.github.roger3lee:domain-dependencies:3.0.8')
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.8')
+
+    // Framework (domain-core version comes from the BOM)
+    implementation 'io.github.roger3lee:domain-core'
+    // Pick ONE dialect module; it is NOT managed by the BOM, so declare its version
+    implementation 'io.github.roger3lee:domain-postgresql-support:3.0.8'
+    // implementation 'io.github.roger3lee:domain-mysql-support:3.0.8'
+
+    // Generated code imports these directly; domain-core declares them as runtime-only,
+    // so they must be added explicitly to the compile classpath.
+    implementation 'cn.hutool:hutool-all'
+    implementation 'com.baomidou:mybatis-plus-spring-boot3-starter'
+    implementation 'com.baomidou:mybatis-plus-jsqlparser:3.5.14'
+    implementation 'com.alibaba:druid-spring-boot-3-starter'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-logging'
+    implementation 'org.postgresql:postgresql'          // managed by BOM; for MySQL use 'com.mysql:mysql-connector-j'
+
+    implementation 'org.mapstruct:mapstruct'
+    annotationProcessor 'org.mapstruct:mapstruct-processor'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+}
+```
+
+### Maven
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.roger3lee</groupId>
+      <artifactId>domain-dependencies</artifactId>
+      <version>3.0.8</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+
+<dependencies>
+  <dependency>
+    <groupId>io.github.roger3lee</groupId>
+    <artifactId>domain-core</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>io.github.roger3lee</groupId>
+    <artifactId>domain-postgresql-support</artifactId>
+    <version>3.0.8</version>
+  </dependency>
+  <!-- hutool-all, mybatis-plus-spring-boot3-starter, mapstruct, lombok,
+       springdoc, spring-boot-starter-web, JDBC driver, ... -->
+</dependencies>
+```
+
+> In Maven, configure Lombok and MapStruct as annotation processors via `maven-compiler-plugin` → `annotationProcessorPaths`.
+
+**Project requirements:** Java **21**, Spring Boot **3.5.8** (the generator JAR itself only needs JDK 8+ to run).
+
 ## Prerequisites
 
 - JDK 8+ installed (required to run the JAR)
-- The JAR is bundled in this skill directory: `domain-generator-v2-3.0.6.jar`
+- The JAR is bundled in this skill directory: `domain-generator-v2-3.0.8.jar`
 
 ## Inputs Required
 
@@ -69,7 +196,7 @@ COMMENT ON COLUMN table_name.col_name IS '描述';
 ### Step 2: Run the Generator JAR
 
 ```bash
-java -jar "domain-generator-v2-3.0.6.jar" \
+java -jar "domain-generator-v2-3.0.8.jar" \
     -d "path/to/domain-config.xml" \
     -s "path/to/domain-sample-mysql.sql" \
     -o "path/to/output-dir" \
@@ -80,7 +207,7 @@ java -jar "domain-generator-v2-3.0.6.jar" \
     --inherit "com.example.BaseEntity"
 ```
 
-> **Note:** The JAR is bundled alongside this skill document. Use the absolute path to the JAR based on your project workspace, e.g. `{workspace}/skills/ddd-code-generator/domain-generator-v2-3.0.6.jar`.
+> **Note:** The JAR is bundled alongside this skill document. Use the absolute path to the JAR based on your project workspace, e.g. `{workspace}/skills/ddd-code-generator/domain-generator-v2-3.0.8.jar`.
 
 **CLI Options:**
 | Option | Description | Default |

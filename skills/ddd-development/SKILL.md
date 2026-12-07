@@ -5,14 +5,54 @@ description: 使用已生成的 Java DDD 领域模型代码实现业务功能，
 
 # 技能依赖
 
-本技能基于Domain-Core DDD Framework 实现， 项目需引用 ```domain-core``` 需基于使用数据库选择对应的数据库support ，如 mysql使用 ```domain-mysql-support```
+本技能基于 Domain-Core DDD Framework **3.0.8**（Java 21 + Spring Boot 3.5.8）。目标项目必须引用 `domain-core`，并按数据库选择**一个** support 模块：MySQL → `domain-mysql-support`，PostgreSQL → `domain-postgresql-support`。
 
-```gradle
-// Domain-Core DDD Framework
-dependency 'io.github.roger3lee:domain-core:3.0.7'
-dependency 'io.github.roger3lee:domain-mysql-support:3.0.7'
-dependency 'io.github.roger3lee:domain-postgresql-support:3.0.7'
+所有制品发布在 Maven Central，group 为 `io.github.roger3lee`，版本 `3.0.8`（`domain-dependencies` 为 BOM）。
+
+```groovy
+dependencies {
+    // BOM：统一管理 domain-core 与三方依赖版本
+    implementation platform('io.github.roger3lee:domain-dependencies:3.0.8')
+    implementation platform('org.springframework.boot:spring-boot-dependencies:3.5.8')
+
+    implementation 'io.github.roger3lee:domain-core'
+    // 二选一：support 模块不在 BOM 管理范围内，需显式版本
+    implementation 'io.github.roger3lee:domain-mysql-support:3.0.8'
+    // implementation 'io.github.roger3lee:domain-postgresql-support:3.0.8'
+
+    // 生成代码直接引用，domain-core 中为 runtime scope，需显式加入编译类路径
+    implementation 'cn.hutool:hutool-all'
+    implementation 'com.baomidou:mybatis-plus-spring-boot3-starter'
+    implementation 'com.baomidou:mybatis-plus-jsqlparser:3.5.14'
+    implementation 'com.alibaba:druid-spring-boot-3-starter'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui'
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-logging'
+    implementation 'org.postgresql:postgresql' // 按数据库替换，MySQL 使用 com.mysql:mysql-connector-j
+
+    implementation 'org.mapstruct:mapstruct'
+    annotationProcessor 'org.mapstruct:mapstruct-processor'
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+}
 ```
+
+Maven 坐标（BOM 方式可省略 `domain-core` 的 `<version>`）：
+
+```xml
+<dependency>
+    <groupId>io.github.roger3lee</groupId>
+    <artifactId>domain-core</artifactId>
+    <version>3.0.8</version>
+</dependency>
+<dependency>
+    <groupId>io.github.roger3lee</groupId>
+    <artifactId>domain-mysql-support</artifactId>
+    <version>3.0.8</version>
+</dependency>
+```
+
+> `domain-oracle-support` 和 `domain-polardb-support` 在 3.0.8 中未发布到 Maven Central（polardb 模块版本为 2.0.0），需要时使用仓库内工程依赖。
 
 # 基于领域模型进行代码开发
 
